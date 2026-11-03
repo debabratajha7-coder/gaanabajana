@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState, type MouseEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { formatINR, discountPercent } from "@/lib/utils";
-import { coverProductImage } from "@/lib/product-image";
 import { usableProductImages } from "@/lib/product-media";
 import type { ProductCardData } from "@/lib/product-card";
 export type { ProductCardData, ProductColorOptionData } from "@/lib/product-card";
@@ -28,14 +27,10 @@ export function ProductCard({
 
   const colorImgs =
     selected !== null ? usableProductImages(colors[selected]?.images) : [];
-  const rawPreview =
+  const preview =
     colorImgs[0] ||
     usableProductImages(product.images)[0] ||
     "/placeholder-product.jpg";
-
-  const preview = imgFailed
-    ? rawPreview
-    : coverProductImage(rawPreview, { width: 600, height: 750 });
 
   const visible = colors.slice(0, MAX_SWATCHES);
   const extra = Math.max(0, colors.length - MAX_SWATCHES);
@@ -62,13 +57,13 @@ export function ProductCard({
         onPointerEnter={() => router.prefetch(`/products/${product.slug}`)}
         className={cardClass}
       >
-        <div className="relative aspect-[4/5] shrink-0 overflow-hidden border-b border-[var(--line)] bg-[var(--bg-soft)]">
+        <div className="relative aspect-[4/5] shrink-0 overflow-hidden border-b border-[var(--line)] bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             key={preview}
             src={preview}
             alt={product.title}
-            className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-[1.04]"
+            className="h-full w-full object-contain object-center"
             loading="lazy"
             onError={() => setImgFailed(true)}
           />

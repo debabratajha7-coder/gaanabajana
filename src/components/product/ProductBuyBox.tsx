@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatINR } from "@/lib/utils";
-import { coverProductImage } from "@/lib/product-image";
 import {
   buildAmbientPalette,
   extractImageColors,
@@ -77,22 +76,17 @@ function ThemedImg({
   fetchPriority?: "high" | "low" | "auto";
   style?: CSSProperties;
 }) {
-  const [failed, setFailed] = useState(false);
-  const cover = coverProductImage(src, { width: 900, height: 900 });
-  const finalSrc = failed ? src : cover;
-
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      key={finalSrc}
-      src={finalSrc}
+      key={src}
+      src={src}
       alt={alt}
       className={className}
       style={style}
       fetchPriority={fetchPriority}
       decoding="async"
       loading={fetchPriority === "high" ? undefined : "lazy"}
-      onError={() => setFailed(true)}
     />
   );
 }
@@ -370,7 +364,7 @@ function ProductBuyBoxInner({
                   src={image}
                   alt={product.title}
                   fetchPriority="high"
-                  className="aspect-square w-full object-cover object-center"
+                  className="aspect-square w-full bg-white object-contain object-center"
                 />
               ) : (
                 <AnimatePresence mode="wait" initial={false}>
@@ -380,12 +374,13 @@ function ProductBuyBoxInner({
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 1.01 }}
                     transition={{ duration: 0.38, ease: EASE }}
+                    className="bg-white"
                   >
                     <ThemedImg
                       src={image}
                       alt={product.title}
                       fetchPriority="high"
-                      className="aspect-square w-full object-cover object-center"
+                      className="aspect-square w-full bg-white object-contain object-center"
                     />
                   </motion.div>
                 </AnimatePresence>
@@ -526,10 +521,10 @@ function ProductBuyBoxInner({
                               : { scale: active ? 1.14 : 1.06 }
                           }
                           transition={{ duration: 0.28, ease: EASE }}
-                          className={`h-9 w-9 rounded-full border-2 transition ${
+                          className={`h-9 w-9 rounded-full border-2 shadow-[inset_0_0_0_2px_#fff] transition ${
                             active
-                              ? "border-[var(--pdp-fg)] shadow-[0_4px_14px_color-mix(in_oklab,var(--pdp-fg)_22%,transparent)]"
-                              : "border-transparent ring-1 ring-[color-mix(in_oklab,var(--pdp-fg)_25%,transparent)]"
+                              ? "border-[var(--pdp-fg)] shadow-[inset_0_0_0_2px_#fff,0_4px_14px_color-mix(in_oklab,var(--pdp-fg)_22%,transparent)]"
+                              : "border-[color-mix(in_oklab,var(--pdp-fg)_35%,transparent)]"
                           }`}
                           style={{ backgroundColor: c.swatch || "#888" }}
                         />
@@ -887,7 +882,7 @@ function ProductBuyBoxInner({
             <ThemedImg
               src={image}
               alt=""
-                            className="h-9 w-9 shrink-0 border object-cover object-center sm:h-11 sm:w-11"
+                            className="h-9 w-9 shrink-0 border bg-white object-contain object-center sm:h-11 sm:w-11"
               style={{
                 borderColor: "var(--pdp-border)",
                 backgroundColor: "var(--pdp-panel)",

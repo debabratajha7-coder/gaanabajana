@@ -190,12 +190,10 @@ export async function POST(req: Request) {
     await requireAdminPermission("products");
     const body = productSchema.parse(await req.json());
     await connectDB();
-    const { reviews, ...rest } = body;
+    const { reviews, ...raw } = body;
+    const { rebrandProductCopy } = await import("@/lib/sanitize");
+    const rest = rebrandProductCopy(raw);
     const slug = rest.slug || slugify(rest.title);
-    if (typeof rest.description === "string") {
-      const { sanitizeHtml } = await import("@/lib/sanitize");
-      rest.description = sanitizeHtml(rest.description);
-    }
     const product = await Product.create({
       ...rest,
       slug,
@@ -226,11 +224,9 @@ export async function PUT(req: Request) {
     await requireAdminPermission("products");
     const body = productSchema.extend({ id: z.string() }).parse(await req.json());
     await connectDB();
-    const { id, reviews, ...rest } = body;
-    if (typeof rest.description === "string") {
-      const { sanitizeHtml } = await import("@/lib/sanitize");
-      rest.description = sanitizeHtml(rest.description);
-    }
+    const { id, reviews, ...raw } = body;
+    const { rebrandProductCopy } = await import("@/lib/sanitize");
+    const rest = rebrandProductCopy(raw);
     const product = await Product.findByIdAndUpdate(id, rest, {
       returnDocument: "after",
     });
