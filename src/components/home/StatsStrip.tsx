@@ -1,7 +1,9 @@
 export type StatItem = { value: string; label: string };
 
-export function StatsStrip({ items }: { items: StatItem[] }) {
-  const list = items.filter((i) => i.value?.trim() && i.label?.trim()).slice(0, 4);
+export function StatsStrip({ items }: { items?: StatItem[] | null }) {
+  const list = (items || [])
+    .filter((i) => i.value?.trim() && i.label?.trim())
+    .slice(0, 4);
   if (!list.length) return null;
 
   return (

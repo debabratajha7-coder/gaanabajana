@@ -20,17 +20,20 @@ async function loadCollection(slug: string) {
       return { category: null as null, children: [] as [], products: [] as [] };
     }
 
-    const children = await Category.find({
-      parent: category._id,
-      isActive: true,
-    }).lean();
-    const ids = await resolveCatalogCategoryIds(category);
+    const [children, ids] = await Promise.all([
+      Category.find({
+        parent: category._id,
+        isActive: true,
+      }).lean(),
+      resolveCatalogCategoryIds(category),
+    ]);
     const products = await Product.find({
       isActive: true,
       categories: { $in: ids },
     })
       .populate("brand", "name")
-      .sort({ createdAt: -1 })
+      .sort({ featured: -1, createdAt: -1 })
+      .limit(48)
       .lean();
 
     return { category, children, products };

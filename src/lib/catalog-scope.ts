@@ -22,14 +22,14 @@ type CatLite = {
  * normalized name (e.g. top-level “acoustic guitar” ↔ “Acoustic Guitars”
  * under Guitars). Fixes empty Coming Soon when products live on a
  * differently parented but equivalently named subtype.
+ *
+ * Prefer {@link resolveCatalogCategoryIdsFromList} when you already loaded
+ * active categories once (homepage / layout) to avoid N full-collection scans.
  */
-export async function resolveCatalogCategoryIds(
-  category: CatLite
-): Promise<Types.ObjectId[]> {
-  const all = (await Category.find({ isActive: true })
-    .select("_id name slug parent")
-    .lean()) as CatLite[];
-
+export function resolveCatalogCategoryIdsFromList(
+  category: CatLite,
+  all: CatLite[]
+): Types.ObjectId[] {
   const byParent = new Map<string, CatLite[]>();
   for (const c of all) {
     const pid = c.parent ? String(c.parent) : "";
@@ -59,4 +59,13 @@ export async function resolveCatalogCategoryIds(
   }
 
   return [...out].map((id) => new Types.ObjectId(id));
+}
+
+export async function resolveCatalogCategoryIds(
+  category: CatLite
+): Promise<Types.ObjectId[]> {
+  const all = (await Category.find({ isActive: true })
+    .select("_id name slug parent")
+    .lean()) as CatLite[];
+  return resolveCatalogCategoryIdsFromList(category, all);
 }

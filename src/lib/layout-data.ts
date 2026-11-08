@@ -3,58 +3,70 @@ import { Category } from "@/models/Category";
 import { Product } from "@/models/Product";
 import { getSiteSettings } from "@/models/SiteSettings";
 import { filterPublicCategories } from "@/lib/public-catalog";
-import { resolveCatalogCategoryIds } from "@/lib/catalog-scope";
+import { resolveCatalogCategoryIdsFromList } from "@/lib/catalog-scope";
 import { DEFAULT_SHOP_LINKS, type ShopLink } from "@/lib/shop-links";
 import { unstable_cache } from "next/cache";
 
-async function buildShopLinks(): Promise<ShopLink[]> {
-  const defs = [
-    {
-      label: "Guitars",
-      name: "Guitars",
-      href: "/collections/guitars",
-      slug: "guitars",
-    },
-    {
-      label: "Keyboards",
-      name: "Keyboards",
-      href: "/collections/keyboards-and-pianos",
-      slug: "keyboards-and-pianos",
-    },
-    {
-      label: "Drums",
-      name: "Drums",
-      href: "/collections/drums-and-percussion",
-      slug: "drums-and-percussion",
-    },
-  ] as const;
+const SHOP_DEFS = [
+  {
+    label: "Guitars",
+    name: "Guitars",
+    href: "/collections/guitars",
+    slug: "guitars",
+  },
+  {
+    label: "Keyboards",
+    name: "Keyboards",
+    href: "/collections/keyboards-and-pianos",
+    slug: "keyboards-and-pianos",
+  },
+  {
+    label: "Drums",
+    name: "Drums",
+    href: "/collections/drums-and-percussion",
+    slug: "drums-and-percussion",
+  },
+] as const;
 
-  const links: ShopLink[] = [];
-  for (const d of defs) {
-    const cat = await Category.findOne({ slug: d.slug, isActive: true })
-      .select("_id name slug parent")
-      .lean();
+function buildShopLinksFromCategories(
+  categories: {
+    _id: unknown;
+    name: string;
+    slug: string;
+    parent?: unknown;
+  }[],
+  productCounts: Map<string, number>,
+  dealCount: number
+): ShopLink[] {
+  const catalogLite = categories.map((c) => ({
+    _id: c._id,
+    name: c.name,
+    slug: c.slug,
+    parent: (c.parent as string | null | undefined) ?? null,
+  }));
+
+  const links: ShopLink[] = SHOP_DEFS.map((d) => {
+    const cat = categories.find((c) => c.slug === d.slug);
     let empty = true;
     if (cat) {
-      const ids = await resolveCatalogCategoryIds(cat);
-      const count = await Product.countDocuments({
-        isActive: true,
-        categories: { $in: ids },
-      });
+      const ids = resolveCatalogCategoryIdsFromList(
+        { _id: cat._id, name: cat.name, slug: cat.slug },
+        catalogLite
+      );
+      const count = ids.reduce(
+        (sum, id) => sum + (productCounts.get(String(id)) || 0),
+        0
+      );
       empty = count === 0;
     }
-    links.push({
+    return {
       label: d.label,
       name: cat?.name || d.name,
       href: d.href,
       empty,
-    });
-  }
-
-  const dealCount = await Product.countDocuments({
-    isActive: true,
-    onSale: true,
+    };
   });
+
   links.push({
     label: "Deals",
     name: "Deals",
@@ -70,11 +82,26 @@ export async function getLayoutData() {
     async () => {
       try {
         await connectDB();
-        const [categories, settings, shopLinks] = await Promise.all([
+        const [categories, settings, countRows, dealCount] = await Promise.all([
           Category.find({ isActive: true }).sort({ sortOrder: 1 }).lean(),
           getSiteSettings(),
-          buildShopLinks(),
+          Product.aggregate<{ _id: unknown; n: number }>([
+            { $match: { isActive: true } },
+            { $unwind: "$categories" },
+            { $group: { _id: "$categories", n: { $sum: 1 } } },
+          ]),
+          Product.countDocuments({ isActive: true, onSale: true }),
         ]);
+
+        const productCounts = new Map(
+          countRows.map((r) => [String(r._id), r.n])
+        );
+        const shopLinks = buildShopLinksFromCategories(
+          categories,
+          productCounts,
+          dealCount
+        );
+
         const publicCats = filterPublicCategories(
           categories.map((c) => ({
             _id: String(c._id),
@@ -137,7 +164,7 @@ export async function getLayoutData() {
         };
       }
     },
-    ["layout-data-v1"],
+    ["layout-data-v2"],
     { revalidate: 60 }
   )();
 }

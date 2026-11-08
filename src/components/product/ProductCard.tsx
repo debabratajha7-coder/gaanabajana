@@ -6,6 +6,7 @@ import { useState, type MouseEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { formatINR, discountPercent } from "@/lib/utils";
 import { usableProductImages } from "@/lib/product-media";
+import { optimizedRemoteImage } from "@/lib/product-image";
 import type { ProductCardData } from "@/lib/product-card";
 export type { ProductCardData, ProductColorOptionData } from "@/lib/product-card";
 
@@ -27,10 +28,13 @@ export function ProductCard({
 
   const colorImgs =
     selected !== null ? usableProductImages(colors[selected]?.images) : [];
-  const preview =
+  const rawPreview =
     colorImgs[0] ||
     usableProductImages(product.images)[0] ||
     "/placeholder-product.jpg";
+  const preview = imgFailed
+    ? rawPreview
+    : optimizedRemoteImage(rawPreview, { width: 640, quality: "auto:good" });
 
   const visible = colors.slice(0, MAX_SWATCHES);
   const extra = Math.max(0, colors.length - MAX_SWATCHES);

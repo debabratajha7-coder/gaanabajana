@@ -6,14 +6,17 @@ import { ArrowRight, ArrowUpRight, Star } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ProductCardData } from "@/components/product/ProductCard";
 import { usableProductImages } from "@/lib/product-media";
+import { optimizedRemoteImage } from "@/lib/product-image";
 import { discountPercent, formatINR } from "@/lib/utils";
 
 type Tab = { id: string; label: string; href: string };
 
 const GRID_COUNT = 4;
 
-function productImage(product: ProductCardData) {
-  return usableProductImages(product.images)[0] || "/placeholder-product.jpg";
+function productImage(product: ProductCardData, width = 640) {
+  const src =
+    usableProductImages(product.images)[0] || "/placeholder-product.jpg";
+  return optimizedRemoteImage(src, { width, quality: "auto:good" });
 }
 
 function RatingChip({ product }: { product: ProductCardData }) {
@@ -67,7 +70,7 @@ function SpotlightCard({
   product: ProductCardData;
   tabLabel: string;
 }) {
-  const src = productImage(product);
+  const src = productImage(product, 900);
   const mrp = product.mrp ?? product.price;
   const off = discountPercent(product.price, mrp);
   const save = mrp > product.price ? mrp - product.price : 0;
@@ -84,7 +87,7 @@ function SpotlightCard({
           src={src}
           alt={product.title}
           fill
-          quality={80}
+          quality={75}
           sizes="(max-width: 768px) 92vw, 600px"
           className="object-contain object-center"
         />
@@ -157,7 +160,7 @@ function ProductTile({
   compact?: boolean;
   delay: number;
 }) {
-  const src = productImage(product);
+  const src = productImage(product, 480);
   const off = discountPercent(product.price, product.mrp ?? product.price);
 
   return (
