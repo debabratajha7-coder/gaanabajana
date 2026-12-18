@@ -39,7 +39,7 @@ function buildShopLinksFromCategories(
   dealCount: number
 ): ShopLink[] {
   const catalogLite = categories.map((c) => ({
-    _id: c._id,
+    _id: String(c._id),
     name: c.name,
     slug: c.slug,
     parent: (c.parent as string | null | undefined) ?? null,
@@ -50,7 +50,7 @@ function buildShopLinksFromCategories(
     let empty = true;
     if (cat) {
       const ids = resolveCatalogCategoryIdsFromList(
-        { _id: cat._id, name: cat.name, slug: cat.slug },
+        { _id: String(cat._id), name: cat.name, slug: cat.slug },
         catalogLite
       );
       const count = ids.reduce(
